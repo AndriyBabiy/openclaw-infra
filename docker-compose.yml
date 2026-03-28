@@ -1,5 +1,5 @@
 # OpenClaw Multi-Agent Platform — Docker Compose
-# Phase 1: OpenClaw + Mattermost + Caddy + Jentic Mini + Filebrowser
+# Phase 1: OpenClaw + Mattermost + Caddy + Jentic Mini + Filebrowser + Agent Orchestrator
 #
 # Usage:
 #   cp .env.example .env   # fill in your secrets
@@ -38,10 +38,55 @@ services:
       JENTIC_PUBLIC_HOSTNAME: "http://jentic-mini:8900"
       JENTIC_TRUSTED_SUBNETS: "100.64.0.0/10,172.16.0.0/12"
       LOG_LEVEL: info
+      # Credentials vaulted by Jentic Mini — never exposed to agents
+      JENTIC_AGENT_KEY: ${JENTIC_AGENT_KEY:-}
+      DAYTONA_API_KEY: ${DAYTONA_API_KEY:-}
+      DAYTONA_API_URL: ${DAYTONA_API_URL:-https://app.daytona.io/api}
+      DAYTONA_TARGET: ${DAYTONA_TARGET:-us}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
     volumes:
       - ${JENTIC_DATA_DIR}:/app/data
     expose:
       - "8900"
+    networks:
+      - openclaw-net
+
+  # ── Agent Orchestrator (Daytona Sandbox Manager) ─────────
+  # Daytona SDK requires a raw API key for init. Jentic Mini stores
+  # the credential for audit/broker use by sandboxed agents.
+  agent-orchestrator:
+    build:
+      context: .
+      dockerfile: orchestrator/Dockerfile
+    container_name: agent-orchestrator
+    restart: unless-stopped
+    environment:
+      JENTIC_ENDPOINT: "http://jentic-mini:8900"
+      JENTIC_AGENT_KEY: ${JENTIC_AGENT_KEY:-}
+      ORCHESTRATOR_PORT: "8901"
+      LOG_LEVEL: info
+      DAYTONA_API_KEY: ${DAYTONA_API_KEY:-}
+      DAYTONA_API_URL: ${DAYTONA_API_URL:-https://app.daytona.io/api}
+      DAYTONA_TARGET: ${DAYTONA_TARGET:-us}
+      DAYTONA_SNAPSHOT_NAME: ${DAYTONA_SNAPSHOT_NAME:-openclaw-agent-v1}
+      DAYTONA_AUTO_STOP_INTERVAL: ${DAYTONA_AUTO_STOP_INTERVAL:-30}
+      DAYTONA_AUTO_ARCHIVE_INTERVAL: ${DAYTONA_AUTO_ARCHIVE_INTERVAL:-60}
+      DAYTONA_AUTO_DELETE_INTERVAL: ${DAYTONA_AUTO_DELETE_INTERVAL:-1440}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      MM_BOT_TOKEN: ${MM_BOT_TOKEN:-}
+      MM_BASE_URL: "http://mattermost:8065"
+      SEO_SNAPSHOT_NAME: ${SEO_SNAPSHOT_NAME:-seo-agent-v1}
+      SEO_MM_WEBHOOK_URL: ${SEO_MM_WEBHOOK_URL:-}
+      FINDINGS_DIR: /data/findings
+    volumes:
+      - seo-findings:/data/findings
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt/openclaw-infra/seo-agents:/app/seo-agents:ro
+      - /opt/openclaw-infra/marketing-agents:/app/marketing-agents:ro
+    expose:
+      - "8901"
+    depends_on:
+      - jentic-mini
     networks:
       - openclaw-net
 
@@ -119,10 +164,12 @@ services:
       - "443:443"
       - "8065:8065"
       - "8080:8080"
+      - "8901:8901"
     depends_on:
       - openclaw
       - mattermost
       - filebrowser
+      - agent-orchestrator
     networks:
       - openclaw-net
 
@@ -138,3 +185,4 @@ volumes:
   mm-pgdata:
   caddy-data:
   caddy-config:
+  seo-findings:

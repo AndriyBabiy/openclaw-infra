@@ -6,6 +6,11 @@ caddy/certs/*.key
 # Docker volumes (managed by Docker, not Git)
 data/
 
+# Python
+__pycache__/
+*.pyc
+.venv/
+
 # OS
 .DS_Store
 Thumbs.db

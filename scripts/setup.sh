@@ -168,6 +168,22 @@ if [[ "$OPENROUTER_API_KEY" == "sk-or-v1-changeme" ]]; then
     fi
 fi
 
+# ── 10b. Prompt for Daytona API key ──────────────────────────
+if grep -q "^DAYTONA_API_KEY=daytona-changeme" "$REPO_DIR/.env"; then
+    echo ""
+    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    echo "  DAYTONA SANDBOX CONFIGURATION"
+    echo "  Get your key at: https://app.daytona.io/dashboard/keys"
+    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    read -r -p "  Daytona API key (or press Enter to skip): " _daytona_key < /dev/tty || true
+    if [[ -n "$_daytona_key" ]]; then
+        sed -i "s|^DAYTONA_API_KEY=.*|DAYTONA_API_KEY=${_daytona_key}|" "$REPO_DIR/.env"
+        success "Daytona API key saved"
+    else
+        warn "Daytona key skipped — agent sandboxes won't be available until configured"
+    fi
+fi
+
 # Re-source after potential updates
 source "$REPO_DIR/.env"
 
@@ -202,6 +218,9 @@ wait_for_service "Mattermost" \
 
 wait_for_service "Jentic Mini" \
     "docker inspect -f '{{.State.Status}}' jentic-mini | grep -q running" 30
+
+wait_for_service "Agent Orchestrator" \
+    "docker exec agent-orchestrator curl -fsS http://127.0.0.1:8901/health" 60
 
 echo ""
 
@@ -261,6 +280,23 @@ curl -fsSL "https://raw.githubusercontent.com/jentic/jentic-skills/main/skills/j
     -o "$SKILL_REFS_DIR/tools-block.md" 2>/dev/null || true
 chown -R 1000:1000 "$SKILL_DIR"
 success "Jentic skill installed"
+
+# ── 15b. Create Daytona agent snapshot (if key configured) ───
+source "$REPO_DIR/.env"
+if [[ -n "${DAYTONA_API_KEY:-}" && "$DAYTONA_API_KEY" != "daytona-changeme" ]]; then
+    info "Creating Daytona agent snapshot (this may take a few minutes)..."
+    # Use env -i to avoid leaking shell env (DAYTONA_API_KEY etc.) into
+    # the container exec session — the orchestrator fetches creds from Jentic.
+    env -i PATH="$PATH" \
+        docker exec agent-orchestrator python -c "
+import asyncio
+from snapshot import create_default_snapshot
+asyncio.run(create_default_snapshot())
+" 2>&1 | sed 's/^/  /' || warn "Snapshot creation failed — sandboxes will use default image"
+    success "Daytona snapshot ready"
+else
+    warn "Daytona not configured — skipping snapshot creation"
+fi
 
 # ── 16. Retrieve gateway token + display auth URL ─────────────
 info "Retrieving gateway token..."

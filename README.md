@@ -14,6 +14,7 @@ Hetzner CX33 (4 vCPU, 8GB RAM, €5.49/mo)
     ├── Mattermost (:8065) — Team chat (agent ↔ agent ↔ human)
     ├── Plane (:3000) — Project management (Phase 2)
     ├── Jentic Mini — API execution (credential-isolated)
+    ├── Agent Orchestrator (:8901) — Daytona sandbox manager + SEO pipeline
     ├── Filebrowser (:8080) — Workspace web UI
     └── Dual-layer iptables (DOCKER-USER + INPUT)
 ```
@@ -44,7 +45,7 @@ sudo bash scripts/setup.sh
 |-------|------|------|
 | **Phase 1** | Single agent + Mattermost | Week 1-2 |
 | **Phase 2** | Add Plane + PM agent | Week 3-4 |
-| **Phase 3** | Add Dev + QA agents | Week 5-7 |
+| **Phase 3** | Add Dev + QA agents + SEO research pipeline | Week 5-7 |
 | **Phase 4** | Add Ops agent + full autonomy | Week 8-10 |
 
 ## Operational Scripts
@@ -72,5 +73,25 @@ sudo bash scripts/setup.sh
 - **Git**: Source of truth for infrastructure
 - **Plane**: Source of truth for operations
 - **Agents**: Autonomous within guardrails (routine = auto, destructive = escalate)
+
+## SEO Research Pipeline
+
+Multi-agent SEO research system using Daytona Cloud sandboxes:
+
+```
+POST /seo/research → Orchestrator → Daytona Sandboxes → AgentFinding JSON → Dashboard
+```
+
+**Pipeline stages** (6 agents, stages 3-5 parallel):
+1. Keyword Research — Google Suggest scraping, intent clustering
+2. SERP Analysis — position extraction, featured snippet detection
+3. Competitor Analysis — content gap identification (parallel)
+4. Content Audit — sitemap crawl, on-page checks (parallel)
+5. Technical SEO — site health checks (parallel)
+6. Assessment — cross-reference findings, executive summary
+
+**Integration**: Findings are written as `AgentFinding` JSON to a shared Docker volume. The [reporting dashboard](https://github.com/t0asty/daytona-market-research) reads these files and renders a merged report.
+
+**Trigger**: `curl -X POST https://hostname:8901/seo/research -d '{"domain":"example.com","seed_keywords":["seo"]}'`
 
 See the [full plan](.claude/plans/) for detailed architecture documentation.

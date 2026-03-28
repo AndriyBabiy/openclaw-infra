@@ -17,6 +17,15 @@
 - **Endpoint**: `http://jentic-mini:8900` (container-to-container, ~1ms)
 - **Skill location**: `workspace/skills/jentic/SKILL.md`
 
+### Daytona Sandboxes (Isolated Compute) — Phase 3+
+- Request sandbox via orchestrator: `POST http://agent-orchestrator:8901/sandbox/create`
+- Body: `{"agent_role": "{{AGENT_ROLE_ID}}", "task_id": "TICKET-ID", "language": "python"}`
+- Execute code: `POST http://agent-orchestrator:8901/sandbox/{id}/exec`
+- **I do NOT create sandboxes directly** — the orchestrator handles credentials and lifecycle
+- **I do NOT have DAYTONA_API_KEY** — all credentials flow through Jentic Mini
+- Sandbox auto-stops after {{DAYTONA_AUTO_STOP_INTERVAL}} minutes of inactivity
+- **Endpoint**: `http://agent-orchestrator:8901` (internal only)
+
 ### Mattermost (Communication)
 - Post messages to channels
 - @mention other agents for handoffs

@@ -31,10 +31,24 @@ check "MM Postgres container" "docker inspect -f '{{.State.Status}}' mm-postgres
 check "Jentic Mini container" "docker inspect -f '{{.State.Status}}' jentic-mini 2>/dev/null | grep -q running"
 check "Filebrowser container" "docker inspect -f '{{.State.Status}}' filebrowser 2>/dev/null | grep -q running"
 check "Caddy container"       "docker inspect -f '{{.State.Status}}' caddy 2>/dev/null | grep -q running"
+check "Orchestrator container" "docker inspect -f '{{.State.Status}}' agent-orchestrator 2>/dev/null | grep -q running"
 
-# API endpoints
+# API endpoints — use docker exec where curl is available, host-side curl otherwise
 check "OpenClaw healthz"     "docker exec openclaw curl -fsS http://127.0.0.1:18789/healthz"
-check "Mattermost ping"      "docker exec mattermost curl -fsS http://127.0.0.1:8065/api/v4/system/ping"
+MM_IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' mattermost 2>/dev/null || echo "")
+if [[ -n "$MM_IP" ]]; then
+    check "Mattermost ping" "curl -fsS http://${MM_IP}:8065/api/v4/system/ping"
+else
+    check "Mattermost ping" "false"
+fi
+
+# Orchestrator API health
+ORCH_IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' agent-orchestrator 2>/dev/null || echo "")
+if [[ -n "$ORCH_IP" ]]; then
+    check "Orchestrator health" "curl -fsS http://${ORCH_IP}:8901/health"
+else
+    check "Orchestrator health" "false"
+fi
 
 # Disk space (alert if >85%)
 DISK_USAGE=$(df / --output=pcent | tail -1 | tr -d ' %')

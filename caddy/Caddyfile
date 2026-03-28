@@ -29,3 +29,9 @@ https://{$TS_HOSTNAME}:8080 {
 	tls /certs/{$TS_HOSTNAME}.crt /certs/{$TS_HOSTNAME}.key
 	reverse_proxy filebrowser:80
 }
+
+# ── Agent Orchestrator API (HTTPS :8901) ────────────────
+https://{$TS_HOSTNAME}:8901 {
+	tls /certs/{$TS_HOSTNAME}.crt /certs/{$TS_HOSTNAME}.key
+	reverse_proxy agent-orchestrator:8901
+}

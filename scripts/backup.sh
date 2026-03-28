@@ -37,13 +37,22 @@ else
     echo "  Plane not running — skipping"
 fi
 
-# ── 4. Docker Compose config ─────────────────────────────────
+# ── 4. Agent Orchestrator state ─────────────────────────────
+echo "  Backing up orchestrator sandbox registry..."
+docker exec agent-orchestrator cat /app/sandbox_registry.json \
+  > "${BACKUP_PATH}/orchestrator-state.json" 2>/dev/null || echo "  INFO: no orchestrator state to backup"
+
+# ── 4b. SEO research findings ──────────────────────────────
+echo "  Backing up SEO findings..."
+docker cp agent-orchestrator:/data/findings "${BACKUP_PATH}/seo-findings" 2>/dev/null || echo "  INFO: no SEO findings to backup"
+
+# ── 5. Docker Compose config ─────────────────────────────────
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 echo "  Backing up Docker Compose config..."
 cp "${REPO_DIR}/docker-compose.yml" "${BACKUP_PATH}/" 2>/dev/null || true
-cp "${REPO_DIR}/.env" "${BACKUP_PATH}/env.bak" 2>/dev/null || true
+cp "${REPO_DIR}/.env" "${BACKUP_PATH}/env.bak" 2>/dev/null && chmod 600 "${BACKUP_PATH}/env.bak" || true
 
-# ── 5. Cleanup old backups ────────────────────────────────────
+# ── 6. Cleanup old backups ────────────────────────────────────
 echo "  Cleaning up old backups..."
 # Keep last 7 daily backups
 ls -dt "${BACKUP_DIR}"/*/ 2>/dev/null | tail -n +8 | while read -r dir; do

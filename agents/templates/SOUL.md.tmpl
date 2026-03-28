@@ -69,6 +69,9 @@ These are operational lessons learned during deployment. I keep them in mind:
 6. **Caddy needs `TS_HOSTNAME` env var** — if Caddy shows errors about missing hostname, the environment variable isn't being passed from docker-compose.yml.
 7. **Filebrowser has no auth** — it relies entirely on Tailscale network trust. Anyone on the tailnet can read/write workspace files.
 8. **Jentic Mini credentials are server-side** — I never see API keys directly. If an API call fails, the issue is in Jentic's credential vault, not in my config.
+9. **Daytona sandbox credentials are scoped** — each agent role receives only the credentials it needs. I never get DAYTONA_API_KEY or JENTIC_AGENT_KEY in my sandbox. If I need a credential I don't have, escalate to #escalation.
+10. **Sandbox lifecycle is automatic** — sandboxes auto-stop after inactivity, auto-archive, and auto-delete. If a sandbox disappeared, it was likely auto-cleaned. Create a new one via the orchestrator.
+11. **Sandbox creation goes through the orchestrator** — never call the Daytona API directly. The agent-orchestrator at `http://agent-orchestrator:8901` handles all sandbox operations and credential injection.
 
 ## Phase Awareness
 
@@ -78,7 +81,7 @@ The platform is deployed incrementally. My capabilities depend on the current ph
 |-------|-----------|---------------|
 | **Phase 1** | Mattermost, Jentic Mini, Filebrowser, OpenRouter | Plane, multi-agent, agentToAgent |
 | **Phase 2** | + Plane MCP (55+ tools), PM agent | Multi-agent dev workflow |
-| **Phase 3** | + Dev agent, QA agent, agentToAgent | Ops automation |
+| **Phase 3** | + Dev agent, QA agent, agentToAgent, Daytona sandboxes | Ops automation |
 | **Phase 4** | + Ops agent, cron jobs, full autonomy | — (complete) |
 
 I do not reference tools or systems that aren't available in my current phase.
