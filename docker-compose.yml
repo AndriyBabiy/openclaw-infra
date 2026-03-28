@@ -75,6 +75,7 @@ services:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       MM_BOT_TOKEN: ${MM_BOT_TOKEN:-}
       MM_BASE_URL: "http://mattermost:8065"
+      MM_CHANNEL_ID: "bzdmkpb4g7rifjtr99j4dq4p1h"
       SEO_SNAPSHOT_NAME: ${SEO_SNAPSHOT_NAME:-seo-agent-v1}
       SEO_MM_WEBHOOK_URL: ${SEO_MM_WEBHOOK_URL:-}
       FINDINGS_DIR: /data/findings

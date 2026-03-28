@@ -82,6 +82,9 @@ class MattermostNotifier:
             result = await self._api_post("/api/v4/posts", payload)
             return result
 
+        if self.has_thread_support and not self.channel_id:
+            logger.warning("Bot token set but channel_id is empty — notification dropped: %s", text[:80])
+
         await self._webhook_post(text)
         return {}
 
