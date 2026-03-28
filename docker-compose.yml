@@ -1,0 +1,140 @@
+# OpenClaw Multi-Agent Platform — Docker Compose
+# Phase 1: OpenClaw + Mattermost + Caddy + Jentic Mini + Filebrowser
+#
+# Usage:
+#   cp .env.example .env   # fill in your secrets
+#   docker compose up -d
+#
+# All services bind to 127.0.0.1 — Caddy handles TLS via Tailscale certs.
+# Access everything through your Tailscale hostname (e.g. https://claw.tailnet.ts.net)
+
+services:
+  # ── OpenClaw Gateway (AI Agent Runtime) ─────────────────
+  openclaw:
+    image: ghcr.io/openclaw/openclaw:${OPENCLAW_VERSION:-latest}
+    container_name: openclaw
+    restart: unless-stopped
+    environment:
+      HOME: /home/node
+      NODE_ENV: production
+      TERM: xterm-256color
+      NODE_COMPILE_CACHE: /var/tmp/openclaw-compile-cache
+      OPENCLAW_NO_RESPAWN: "1"
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    volumes:
+      - ${OPENCLAW_CONFIG_DIR}:/home/node/.openclaw
+      - ${OPENCLAW_WORKSPACE_DIR}:/home/node/.openclaw/workspace
+    expose:
+      - "18789"
+    networks:
+      - openclaw-net
+
+  # ── Jentic Mini (API Execution + Credential Vault) ──────
+  jentic-mini:
+    image: ghcr.io/jentic/jentic-mini:latest
+    container_name: jentic-mini
+    restart: unless-stopped
+    environment:
+      JENTIC_PUBLIC_HOSTNAME: "http://jentic-mini:8900"
+      JENTIC_TRUSTED_SUBNETS: "100.64.0.0/10,172.16.0.0/12"
+      LOG_LEVEL: info
+    volumes:
+      - ${JENTIC_DATA_DIR}:/app/data
+    expose:
+      - "8900"
+    networks:
+      - openclaw-net
+
+  # ── Mattermost (Team Chat) ─────────────────────────────
+  mattermost:
+    image: mattermost/mattermost-team-edition:${MATTERMOST_VERSION:-latest}
+    container_name: mattermost
+    restart: unless-stopped
+    environment:
+      MM_SQLSETTINGS_DRIVERNAME: postgres
+      MM_SQLSETTINGS_DATASOURCE: postgres://mmuser:${MM_DB_PASS}@mm-postgres:5432/mattermost?sslmode=disable
+      MM_SERVICESETTINGS_SITEURL: https://${TS_HOSTNAME}:8065
+      MM_SERVICESETTINGS_ENABLEBOTACCOUNTCREATION: "true"
+      MM_SERVICESETTINGS_ENABLEUSERACCESSTOKENS: "true"
+      MM_SERVICESETTINGS_ENABLEOAUTHSERVICEPROVIDER: "true"
+      MM_TEAMSETTINGS_ENABLEOPENSERVER: "false"
+    volumes:
+      - mm-data:/mattermost/data
+      - mm-logs:/mattermost/logs
+      - mm-config:/mattermost/config
+      - mm-plugins:/mattermost/plugins
+    expose:
+      - "8065"
+    depends_on:
+      mm-postgres:
+        condition: service_healthy
+    networks:
+      - openclaw-net
+
+  mm-postgres:
+    image: postgres:16-alpine
+    container_name: mm-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mmuser
+      POSTGRES_PASSWORD: ${MM_DB_PASS}
+      POSTGRES_DB: mattermost
+    volumes:
+      - mm-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mmuser -d mattermost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - openclaw-net
+
+  # ── Filebrowser (Workspace Web UI) ─────────────────────
+  filebrowser:
+    image: filebrowser/filebrowser:latest
+    container_name: filebrowser
+    restart: unless-stopped
+    volumes:
+      - ${OPENCLAW_WORKSPACE_DIR}:/srv:rw
+      - ${FB_DB_DIR}:/database
+    command: ["--noauth", "--database", "/database/filebrowser.db", "--address", "0.0.0.0", "--port", "80"]
+    expose:
+      - "80"
+    networks:
+      - openclaw-net
+
+  # ── Caddy (Reverse Proxy + TLS via Tailscale Certs) ────
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: unless-stopped
+    environment:
+      TS_HOSTNAME: ${TS_HOSTNAME}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/certs:/certs:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    ports:
+      - "443:443"
+      - "8065:8065"
+      - "8080:8080"
+    depends_on:
+      - openclaw
+      - mattermost
+      - filebrowser
+    networks:
+      - openclaw-net
+
+networks:
+  openclaw-net:
+    driver: bridge
+
+volumes:
+  mm-data:
+  mm-logs:
+  mm-config:
+  mm-plugins:
+  mm-pgdata:
+  caddy-data:
+  caddy-config:

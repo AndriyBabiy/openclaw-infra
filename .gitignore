@@ -1,0 +1,17 @@
+# Secrets — NEVER commit
+.env
+caddy/certs/*.crt
+caddy/certs/*.key
+
+# Docker volumes (managed by Docker, not Git)
+data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo

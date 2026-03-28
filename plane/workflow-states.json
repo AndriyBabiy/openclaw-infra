@@ -1,0 +1,22 @@
+{
+  "states": [
+    { "name": "Backlog", "group": "backlog", "color": "#a3a3a3", "sequence": 1 },
+    { "name": "Todo", "group": "unstarted", "color": "#3a82f6", "sequence": 2 },
+    { "name": "In Progress", "group": "started", "color": "#f59e0b", "sequence": 3 },
+    { "name": "In Review", "group": "started", "color": "#8b5cf6", "sequence": 4 },
+    { "name": "Done", "group": "completed", "color": "#22c55e", "sequence": 5 },
+    { "name": "Deployed", "group": "completed", "color": "#06b6d4", "sequence": 6 },
+    { "name": "Cancelled", "group": "cancelled", "color": "#ef4444", "sequence": 7 }
+  ],
+  "labels": [
+    { "name": "feature", "color": "#3b82f6" },
+    { "name": "bug", "color": "#ef4444" },
+    { "name": "tech-debt", "color": "#f59e0b" },
+    { "name": "docs", "color": "#8b5cf6" },
+    { "name": "infra", "color": "#6b7280" },
+    { "name": "security", "color": "#dc2626" },
+    { "name": "cost", "color": "#16a34a" },
+    { "name": "monitoring", "color": "#0ea5e9" }
+  ],
+  "priorities": ["urgent", "high", "medium", "low", "none"]
+}

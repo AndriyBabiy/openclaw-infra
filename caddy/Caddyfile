@@ -1,0 +1,31 @@
+# Caddy Reverse Proxy — TLS termination with Tailscale certificates
+#
+# All services bind only to container ports (no host exposure).
+# Caddy is the sole entrypoint, terminating TLS with Tailscale-provisioned certs.
+# Replace {$TS_HOSTNAME} with your actual Tailscale DNS name in .env or via envsubst.
+#
+# Cert files expected at:
+#   /certs/{hostname}.crt
+#   /certs/{hostname}.key
+
+{
+	auto_https off
+}
+
+# ── OpenClaw Gateway (default HTTPS :443) ────────────────
+https://{$TS_HOSTNAME} {
+	tls /certs/{$TS_HOSTNAME}.crt /certs/{$TS_HOSTNAME}.key
+	reverse_proxy openclaw:18789
+}
+
+# ── Mattermost (HTTPS :8065) ────────────────────────────
+https://{$TS_HOSTNAME}:8065 {
+	tls /certs/{$TS_HOSTNAME}.crt /certs/{$TS_HOSTNAME}.key
+	reverse_proxy mattermost:8065
+}
+
+# ── Filebrowser (HTTPS :8080) ────────────────────────────
+https://{$TS_HOSTNAME}:8080 {
+	tls /certs/{$TS_HOSTNAME}.crt /certs/{$TS_HOSTNAME}.key
+	reverse_proxy filebrowser:80
+}

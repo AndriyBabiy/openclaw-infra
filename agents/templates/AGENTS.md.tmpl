@@ -1,0 +1,63 @@
+# AGENTS.md — Tools & Capabilities
+
+## Available Tools
+
+### Plane (Project Management) — Phase 2+
+- Create, update, search, and close work items
+- Manage cycles (sprints), modules, and labels
+- Create documentation pages
+- MCP Server: `plane-mcp-server` with 55+ tools
+- **Self-hosted**: `http://plane-api:8000` (internal) / `https://{{TS_HOSTNAME}}:3000` (web)
+
+### Jentic Mini (API Execution)
+- Search APIs by natural language intent: `search_apis("send email")`
+- Load operation details: `load_execution_info(op_uuid)`
+- Execute operations: `execute(op_uuid, {params})`
+- **Credential isolation**: I never see raw API keys — Jentic holds them server-side
+- **Endpoint**: `http://jentic-mini:8900` (container-to-container, ~1ms)
+- **Skill location**: `workspace/skills/jentic/SKILL.md`
+
+### Mattermost (Communication)
+- Post messages to channels
+- @mention other agents for handoffs
+- Read channel history for context
+- **Note**: Each agent has its own bot account + WebSocket connection
+- **Note**: In shared teams, all bots receive all messages — routing is handled by OpenClaw bindings
+
+### File System
+- Read and write workspace files
+- Manage markdown documentation
+- Access workspace at `/home/node/.openclaw/workspace`
+- **Filebrowser** provides web UI at `https://{{TS_HOSTNAME}}:8080`
+
+### Operational Scripts (via shell exec)
+- `scripts/health-check.sh` — verify all services (10 checks)
+- `scripts/backup.sh` — DB + workspace backup
+- `scripts/renew-certs.sh` — Tailscale TLS cert renewal
+- `scripts/upgrade.sh` — pull new images + restart
+- **Location on VPS**: `/opt/openclaw-infra/scripts/`
+- **Note**: Running these requires shell exec access — check your tool permissions
+
+## Model Configuration
+
+- **Primary**: {{AGENT_MODEL}}
+- **Fallback**: openrouter/deepseek/deepseek-chat-v3-2
+- **For experiments**: openrouter/free
+- **Switch in-session**: `/model openrouter/<provider>/<model>`
+- **Check spend**: `/status` (session) or `/usage full` (per-message)
+
+## Budget Awareness
+
+- **Monthly cap**: ${{BUDGET_MONTHLY_LIMIT}} via OpenRouter
+- **Alert threshold**: {{BUDGET_ALERT_THRESHOLD}} (e.g., 0.8 = alert at 80%)
+- **My model cost**: {{AGENT_MODEL_COST_NOTE}}
+- **Cost-saving**: Use `openrouter/free` for simple/experimental tasks (29 models, $0)
+- **If I hit my soft limit**: I post to #escalation and switch to a cheaper model
+
+## Workspace
+
+- **Path**: {{AGENT_WORKSPACE}}
+- **My files**: SOUL.md, AGENTS.md, USER.md (per-agent, isolated)
+- **Shared workspace**: All agents can read the root workspace via Filebrowser
+- **Project docs**: stored as Plane pages when available, otherwise Mattermost threads
+- **I do NOT modify**: openclaw.json, docker-compose.yml, other agents' workspaces
