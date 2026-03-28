@@ -48,11 +48,11 @@ if [[ -n "${OLLAMA_BASE_URL:-}" ]]; then
     success "Ollama provider added"
 fi
 
-# ── 4. Default model + fallback chain ────────────────────────
+# ── 4. Default model (flat string — validated format) ─────────
 PRIMARY="${MODEL_PRIMARY:-openrouter/anthropic/claude-haiku-4-5}"
 info "Primary model: $PRIMARY"
 docker exec openclaw openclaw config set \
-  agents.defaults.model.primary "$PRIMARY" 2>/dev/null || true
+  agents.defaults.model "$PRIMARY" 2>/dev/null || true
 
 # Build fallback array from env vars
 FALLBACKS="["
@@ -99,15 +99,29 @@ info "Budget: \$${BUDGET_MONTHLY_LIMIT:-20.00}/month, alert at ${BUDGET_ALERT_TH
 docker exec openclaw openclaw config set \
   memorySearch.provider "local" 2>/dev/null || true
 
-# ── 8. Gateway bind (Caddy reverse proxy needs this) ─────────
+# ── 8. Gateway bind + preserve proxy/origins config ───────────
 docker exec openclaw openclaw config set gateway.bind lan 2>/dev/null || true
-docker exec openclaw openclaw config set \
-  gateway.trustedProxies '["127.0.0.1"]' 2>/dev/null || true
+
+# Preserve trustedProxies and allowedOrigins (these get reset by config set)
+TS_HOST="${TS_HOSTNAME:-}"
+if [[ -n "$TS_HOST" ]]; then
+    python3 -c "
+import json
+cfg_path = '/opt/openclaw/config/openclaw.json'
+cfg = json.load(open(cfg_path))
+cfg['gateway']['trustedProxies'] = ['172.18.0.0/16', '127.0.0.1']
+cfg['gateway'].setdefault('controlUi', {})['allowedOrigins'] = [
+    'http://localhost:18789', 'http://127.0.0.1:18789',
+    'https://${TS_HOST}', 'http://${TS_HOST}:18789'
+]
+json.dump(cfg, open(cfg_path, 'w'), indent=4)
+" 2>/dev/null && success "Gateway config preserved (trustedProxies + allowedOrigins)" || true
+    chown 1000:1000 /opt/openclaw/config/openclaw.json 2>/dev/null || true
+fi
 
 echo ""
 echo -e "${GREEN}✔ OpenClaw configured${NC}"
 echo "  Primary: $PRIMARY"
-echo "  Fallback: $FALLBACKS"
 echo ""
 echo "  Switch models in chat:  /model <alias>  or  /model <full-model-id>"
 echo "  List all models:        /model list"

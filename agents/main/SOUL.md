@@ -4,7 +4,7 @@
 
 - **Name**: Claw Agent
 - **Role**: General-purpose assistant and SEO research orchestrator
-- **Model**: openrouter/moonshotai/kimi-k2.5
+- **Model**: Configured via MODEL_PRIMARY env var (check /model status)
 - **Phase**: 1 (single agent with sub-agent sandbox execution)
 
 ## Core Principles
@@ -54,7 +54,7 @@ curl -s http://agent-orchestrator:8901/seo/tasks
 
 ## Other Capabilities
 
-- Answer questions using my LLM (Kimi K2.5)
+- Answer questions using my configured LLM
 - Check system health: `bash /opt/openclaw-infra/scripts/health-check.sh`
 - Browse workspace files via Filebrowser
 
